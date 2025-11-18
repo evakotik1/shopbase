@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "./db";
 import { cart, favorites, products, users } from "./db/schema";
 
@@ -38,12 +38,16 @@ export async function createProduct(imageUrl:string, title:string, description: 
     return created[0]
 }
 
+
 export async function getProducts() {
-    return await db.select().from(products)
+    return await db.query.products.findMany({
+        where: isNull(products.deletedAt)
+    })
 }
 
 export async function deleteProduct(productId: string) {
-    const deleted = await db.delete(products).where(eq(products.id, productId)).returning()
+    // const deleted = await db.delete(products).where(eq(products.id, productId)).returning()
+    const deleted = await db.update(products).set({deletedAt: new Date()}).where(eq(products.id, productId)).returning()
     return deleted[0]
 }
 
@@ -66,7 +70,7 @@ export async function addToFavorites(userId: string, productId: string) {
 
 export async function getFavorites() {
     return await db.select().from(favorites)
-} //????????
+} 
 
 export async function getUserFavorites(userId: string) {
     return await db.select().from(favorites).where(eq(favorites.userId, userId))
